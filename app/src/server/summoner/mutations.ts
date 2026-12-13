@@ -10,6 +10,7 @@ import { parseRiotId } from "~/features/shared/riot-id";
 import { getChallengesConfig } from "~/server/api/get-challenges-config";
 import { getDataDragonVersion } from "~/server/api/get-datadragon-version";
 import { getUserByNameAndRegion } from "~/server/api/get-user-by-name-and-region";
+import { MEMO_TTL_STABLE_MS, MEMO_TTL_VOLATILE_MS, memo } from "~/server/cache/memo";
 import { buildProfileChallengeRows } from "~/server/challenges/build-profile-challenge-rows";
 import { getProfileCapstones, type ProfileCapstones } from "~/server/challenges/capstone-progress";
 import { getChallengesProgressMapForPuuid } from "~/server/challenges/challenges-progress-map";
@@ -313,7 +314,9 @@ export const getProfileHubChallengesFn = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<ProfileHubChallengesPayload> => {
 		const [configs, progressMap, version] = await Promise.all([
 			getChallengesConfig(),
-			getChallengesProgressMapForPuuid(data.puuid),
+			memo("challenge-progress:" + data.puuid, MEMO_TTL_VOLATILE_MS, () =>
+				getChallengesProgressMapForPuuid(data.puuid),
+			),
 			getDataDragonVersion(),
 		]);
 
@@ -327,7 +330,11 @@ export const getProfileHubChallengesFn = createServerFn({ method: "GET" })
 /** Career records for the profile hub (multikills, bests, lifetime objectives). */
 export const getPersonalRecordsFn = createServerFn({ method: "GET" })
 	.validator((input: { puuid: string }) => input)
-	.handler(({ data }): Promise<PersonalRecords> => getPersonalRecords(data.puuid));
+	.handler(({ data }): Promise<PersonalRecords> =>
+		memo("personal-records:" + data.puuid, MEMO_TTL_STABLE_MS, () =>
+			getPersonalRecords(data.puuid),
+		),
+	);
 
 /**
  * Capstone (Crystal + category) progress for the profile hub.
@@ -337,7 +344,9 @@ export const getPersonalRecordsFn = createServerFn({ method: "GET" })
  */
 export const getProfileCapstonesFn = createServerFn({ method: "GET" })
 	.validator((input: { puuid: string }) => input)
-	.handler(({ data }): Promise<ProfileCapstones | null> => getProfileCapstones(data.puuid));
+	.handler(({ data }): Promise<ProfileCapstones | null> =>
+		memo("capstones:" + data.puuid, MEMO_TTL_STABLE_MS, () => getProfileCapstones(data.puuid)),
+	);
 
 /**
  * Challenge-score summary for the top of the profile hub: the `TotalPoints` score, the pinned
@@ -346,4 +355,6 @@ export const getProfileCapstonesFn = createServerFn({ method: "GET" })
  */
 export const getProfileSummaryFn = createServerFn({ method: "GET" })
 	.validator((input: { puuid: string }) => input)
-	.handler(({ data }): Promise<ProfileSummary | null> => getProfileSummary(data.puuid));
+	.handler(({ data }): Promise<ProfileSummary | null> =>
+		memo("summary:" + data.puuid, MEMO_TTL_VOLATILE_MS, () => getProfileSummary(data.puuid)),
+	);

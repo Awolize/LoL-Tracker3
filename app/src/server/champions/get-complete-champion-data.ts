@@ -3,12 +3,19 @@ import { championDetails } from "~/db/schema";
 import { baseChampionKey } from "~/features/shared/champs";
 import type { CompleteChampionInfo, Summoner } from "~/features/shared/types";
 import { getDataDragonVersion } from "~/server/api/get-datadragon-version";
+import { MEMO_TTL_STABLE_MS, memo } from "~/server/cache/memo";
 import { masteryBySummoner } from "~/server/champions/mastery-by-summoner";
 import type { Regions } from "~/server/external/riot/twisted";
 
 import { globalLaneCounts, summonerLaneCounts } from "./lane-data";
 
 export async function getCompleteChampionData(region: Regions, user: Summoner) {
+	return memo("champ-data:" + user.puuid, MEMO_TTL_STABLE_MS, () =>
+		computeCompleteChampionData(region, user),
+	);
+}
+
+async function computeCompleteChampionData(region: Regions, user: Summoner) {
 	const championMasteries = await masteryBySummoner(region, user);
 	const [champions, summonerLanes, globalLanes] = await Promise.all([
 		db.select().from(championDetails),
