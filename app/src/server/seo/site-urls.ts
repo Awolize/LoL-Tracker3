@@ -22,14 +22,20 @@ export function getSiteHostname(): string {
 }
 
 /**
- * Canonical summoner HTML URLs - same path rules as `api/sitemap/$page.xml`
- * (`/{displayRegion}/{encodedGame}-{encodedTag}` and sub-routes).
+ * Canonical summoner hub URL (`/{displayRegion}/{encodedGame}-{encodedTag}`).
+ *
+ * The one path rule for a summoner profile: the sitemap and the IndexNow payloads both go
+ * through it, so a change to the encoding cannot leave one of them pointing at a 404.
  */
-export function summonerSeoUrls(regionShard: string, gameName: string, tagLine: string): string[] {
-	const origin = getSiteOrigin();
+export function summonerHubUrl(regionShard: string, gameName: string, tagLine: string): string {
 	const displayRegion = regionToDisplay(regionShard);
 	const userSegment = `${encodeURIComponent(gameName)}-${encodeURIComponent(tagLine)}`;
-	const base = `${origin}/${displayRegion}/${userSegment}`;
+	return `${getSiteOrigin()}/${displayRegion}/${userSegment}`;
+}
+
+/** Canonical summoner HTML URLs - the hub plus its sub-routes. */
+export function summonerSeoUrls(regionShard: string, gameName: string, tagLine: string): string[] {
+	const base = summonerHubUrl(regionShard, gameName, tagLine);
 	return [base, `${base}/mastery`, `${base}/matches`, `${base}/challenge`];
 }
 

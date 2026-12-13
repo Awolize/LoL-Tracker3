@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/tanstackstart-react";
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, ilike } from "drizzle-orm";
+import { and, desc, eq, ilike, sql } from "drizzle-orm";
 
 import { db } from "~/db";
 import { championMastery, summoner } from "~/db/schema";
@@ -114,6 +114,24 @@ export const fullUpdateSummoner = createServerFn({ method: "POST" })
 		const { gameName, tagLine, region, awaitMatches = true } = data;
 		const regionEnum = regionToConstant(region);
 		const jobData = { gameName, tagLine, region: regionEnum };
+
+		// The Refresh button is the site's only deliberate "this profile matters" signal, and the
+		// sitemap is built from it. `updatedAt` cannot serve: the match crawl stamps that column
+		// too, which is exactly why the sitemap used to list every match participant.
+		// Recorded before the jobs run, and a failed stamp must not stop the refresh itself.
+		await db
+			.update(summoner)
+			.set({ manualRefreshAt: new Date() })
+			.where(
+				and(
+					sql`lower(${summoner.gameName}) = lower(${gameName})`,
+					sql`lower(${summoner.tagLine}) = lower(${tagLine})`,
+					eq(summoner.region, regionEnum),
+				),
+			)
+			.catch((error) => {
+				console.error("[API] Could not record the manual refresh:", error);
+			});
 
 		console.log(
 			`[API] Update request for ${gameName}#${tagLine} (Await Matches: ${awaitMatches})`,
