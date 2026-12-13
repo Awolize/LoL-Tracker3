@@ -5,6 +5,7 @@ import { sortQueueIds } from "~/features/shared/queues";
 import { parseRiotId } from "~/features/shared/riot-id";
 import type { Summoner } from "~/features/shared/types";
 import { getUserByNameAndRegion } from "~/server/api/get-user-by-name-and-region";
+import { MEMO_TTL_STABLE_MS, MEMO_TTL_VOLATILE_MS, memo } from "~/server/cache/memo";
 import { getMatches, type MatchFilterOptions } from "~/server/matches/get-matches";
 import {
 	getRecentForm,
@@ -113,12 +114,18 @@ export const getMatchesFn = createServerFn({
 export const getRecentFormFn = createServerFn({ method: "GET" })
 	.validator((input: { puuid: string; take?: number; queueId?: number }) => input)
 	.handler(({ data }): Promise<FormEntry[]> =>
-		getRecentForm(data.puuid, data.take, data.queueId),
+		memo(
+			"recent-form:" + data.puuid + ":" + String(data.take) + ":" + String(data.queueId),
+			MEMO_TTL_VOLATILE_MS,
+			() => getRecentForm(data.puuid, data.take, data.queueId),
+		),
 	);
 
 /** The queues this user has matches in, for the form panel's dropdown. */
 export const getUserQueuesFn = createServerFn({ method: "GET" })
 	.validator((input: { puuid: string }) => input)
-	.handler(async ({ data }): Promise<number[]> =>
-		sortQueueIds(await getUserQueueIds(data.puuid)),
+	.handler(({ data }): Promise<number[]> =>
+		memo("queues:" + data.puuid, MEMO_TTL_STABLE_MS, async () =>
+			sortQueueIds(await getUserQueueIds(data.puuid)),
+		),
 	);
