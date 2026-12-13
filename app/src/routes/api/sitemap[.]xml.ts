@@ -1,25 +1,19 @@
 // /api/sitemap.xml
 import { createFileRoute } from "@tanstack/react-router";
-import { sql } from "drizzle-orm";
 
-import { db } from "~/db";
-import { summoner } from "~/db/schema";
+import { getSiteOrigin } from "~/server/seo/site-urls";
+import { countSitemapSummoners, SITEMAP_PAGE_SIZE } from "~/server/seo/sitemap";
 
 export const Route = createFileRoute("/api/sitemap.xml")({
 	server: {
 		handlers: {
 			GET: async () => {
-				const base = "https://lol.awot.dev";
-				const pageSize = 5000;
+				const base = getSiteOrigin();
 
-				const totalUsersResult = await db
-					.select({ count: sql`count(*)` })
-					.from(summoner)
-					.where(
-						sql`${summoner.gameName} IS NOT NULL AND ${summoner.tagLine} IS NOT NULL`,
-					);
-				const totalUsers = Number(totalUsersResult[0].count);
-				const totalPages = Math.ceil(totalUsers / pageSize);
+				// At least one child sitemap always exists: page 1 carries the static URLs even
+				// when no profile has been refreshed yet.
+				const active = await countSitemapSummoners();
+				const totalPages = Math.max(1, Math.ceil(active / SITEMAP_PAGE_SIZE));
 
 				const sitemaps = Array.from(
 					{ length: totalPages },

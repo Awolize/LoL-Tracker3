@@ -93,6 +93,15 @@ export const summoner = pgTable(
 		revisionDate: timestamp({ precision: 3, mode: "date" }).notNull(),
 		gameName: text(),
 		tagLine: text(),
+		/**
+		 * Last time a visitor pressed the profile's Refresh button.
+		 *
+		 * Deliberately not `updatedAt`: the match crawl stamps that column too (with the game's
+		 * start time), so it cannot tell "somebody asked for this profile" from "this puuid
+		 * appeared in a match". The sitemap is built from this column, and NULL means the profile
+		 * has never been refreshed by a visitor.
+		 */
+		manualRefreshAt: timestamp({ precision: 3, mode: "date" }),
 	},
 	(table) => [
 		uniqueIndex("Summoner_puuid_key").using(

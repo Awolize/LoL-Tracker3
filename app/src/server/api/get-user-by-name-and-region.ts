@@ -161,6 +161,8 @@ export async function getUserByNameAndRegion(
 			revisionDate: new Date(riotSummoner.revisionDate),
 			updatedAt: new Date(),
 			createdAt: existing?.createdAt ?? new Date(),
+			// A resolve is not a Refresh press, so this must not be overwritten on lookup.
+			manualRefreshAt: existing?.manualRefreshAt ?? null,
 		};
 
 		let savedUser: Summoner;

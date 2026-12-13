@@ -1,0 +1,1 @@
+ALTER TABLE "Summoner" ADD COLUMN "manualRefreshAt" timestamp (3);
