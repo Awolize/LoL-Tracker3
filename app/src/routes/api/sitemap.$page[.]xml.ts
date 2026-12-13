@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/sitemap/$page.xml")({
 						return `
   <url>
     <loc>${escapeXml(loc)}</loc>
-    <lastmod>${u.refreshedAt.toISOString().slice(0, 10)}</lastmod>
+    <lastmod>${u.lastSignalAt.toISOString().slice(0, 10)}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`;
